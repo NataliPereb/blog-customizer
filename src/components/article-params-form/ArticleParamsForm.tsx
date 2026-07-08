@@ -7,15 +7,17 @@ import {
 	contentWidthArr,
 	fontSizeOptions,
 	defaultArticleState,
+	ArticleStateType,
 } from '../../constants/articleProps';
+import clsx from 'clsx';
 
 import styles from './ArticleParamsForm.module.scss';
 import { useState, useRef, useEffect } from 'react';
 import { RadioGroup } from 'src/ui/radio-group/RadioGroup';
 
 interface ArticleParamsFormProps {
-	currentState: typeof defaultArticleState;
-	onApply: (newState: typeof defaultArticleState) => void;
+	currentState: ArticleStateType;
+	onApply: (newState: ArticleStateType) => void;
 }
 
 export const ArticleParamsForm = ({
@@ -23,26 +25,36 @@ export const ArticleParamsForm = ({
 	onApply,
 }: ArticleParamsFormProps) => {
 	const [formState, setFormState] = useState(currentState);
-	const [isOpen, setIsOpen] = useState(false);
+	const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
 	const sidebarRef = useRef<HTMLElement>(null);
-	const arrowRef = useRef<HTMLDivElement>(null); // ← ЭТОЙ СТРОКИ НЕ ХВАТАЛО
+	const arrowRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
-		if (!isOpen) return;
+		if (!isSidebarOpen) return;
 
 		const handleClickOutside = (event: MouseEvent) => {
 			const target = event.target as Node;
-
-			console.log('Клик по:', target);
-			console.log('Внутри сайдбара?', sidebarRef.current?.contains(target));
 
 			const isClickOnArrow = arrowRef.current?.contains(target) || false;
 			const isClickInsideSidebar =
 				sidebarRef.current?.contains(target) || false;
 
-			if (!isClickInsideSidebar && !isClickOnArrow) {
-				setIsOpen(false);
+			const isClickOnSelectDropdown = (target as HTMLElement).closest(
+				'[data-testid="selectDropdown"]'
+			);
+
+			const isClickOnSelectOption = (target as HTMLElement).closest(
+				'[data-testid^="select-option-"]'
+			);
+
+			if (
+				!isClickInsideSidebar &&
+				!isClickOnArrow &&
+				!isClickOnSelectDropdown &&
+				!isClickOnSelectOption
+			) {
+				setIsSidebarOpen(false);
 			}
 		};
 
@@ -51,35 +63,36 @@ export const ArticleParamsForm = ({
 		return () => {
 			document.removeEventListener('click', handleClickOutside);
 		};
-	}, [isOpen]);
+	}, [isSidebarOpen]);
 
 	const handleArrowClick = () => {
-		setIsOpen(!isOpen);
+		setIsSidebarOpen(!isSidebarOpen);
 	};
 
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
-		console.log('Отправляем в App:', JSON.stringify(formState, null, 2));
 		onApply(formState);
 	};
 
 	const handleReset = () => {
-		console.log('🔄 Сбрасываем к:', currentState);
-		setFormState(currentState);
-		onApply(currentState);
+		setFormState(defaultArticleState);
+		onApply(defaultArticleState);
 	};
 
 	return (
 		<>
 			<div ref={arrowRef}>
-				{' '}
-				{}
-				<ArrowButton isOpen={isOpen} onClick={handleArrowClick} />
+				<ArrowButton isOpen={isSidebarOpen} onClick={handleArrowClick} />
 			</div>
 			<aside
-				className={`${styles.container} ${isOpen ? styles.container_open : ''}`}
+				className={clsx(styles.container, {
+					[styles.container_open]: isSidebarOpen,
+				})}
 				ref={sidebarRef}>
-				<form className={styles.form} onSubmit={handleSubmit}>
+				<form
+					className={styles.form}
+					onSubmit={handleSubmit}
+					onReset={handleReset}>
 					<h2 className={styles.title}>ЗАДАЙТЕ ПАРАМЕТРЫ</h2>
 					<Select
 						options={fontFamilyOptions}
@@ -115,12 +128,7 @@ export const ArticleParamsForm = ({
 						title='Ширина контента'
 					/>
 					<div className={styles.bottomContainer}>
-						<Button
-							title='Сбросить'
-							htmlType='reset'
-							type='clear'
-							onClick={handleReset}
-						/>
+						<Button title='Сбросить' type='clear' htmlType='reset' />
 						<Button title='Применить' htmlType='submit' type='apply' />
 					</div>
 				</form>
